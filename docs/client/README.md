@@ -140,9 +140,9 @@ Muñeco de prácticas: 500 de vida, se regenera por completo 5 s después del ú
 
 El código de Unity no se ha podido compilar sin el editor. Es posible que el primer CI falle por:
 
-- **`activeInputHandler`**: `ProjectSetup` fija el Input System nuevo en el mismo proceso que ejecuta el build. Si salen errores de entrada, la solución es **commitear el directorio `client/ProjectSettings/` generado por Unity** tras abrir el proyecto.
+- **`activeInputHandler`**: resuelto. `client/ProjectSettings/ProjectSettings.asset` está versionado con el Input System nuevo como único manejador, generado por Unity en el CI. Sin él, el build fallaba con "script class layout is incompatible between the editor and the player".
 - **Importación de glTFast**: los modelos `.glb` de Kenney (CC0, ver [`client/CREDITS.md`](../../client/CREDITS.md)) se importan con glTFast. Si falla, el plan prevé primitivas de Unity como sustituto.
-- **Ficheros `.meta` sin versionar**: todavía no están en el repositorio, porque se generan al abrir el proyecto. **Nacho los commiteará tras la primera apertura** en Unity (junto con `ProjectSettings/` si hace falta). Sin ellos, el CI genera `.meta` nuevos en cada ejecución, lo que es válido pero hace inestables las referencias entre assets.
+- **Ficheros `.meta` sin versionar**: todavía no están en el repositorio, porque se generan al abrir el proyecto. **Nacho los commiteará tras la primera apertura** en Unity (junto con el resto de `ProjectSettings/` que genere el editor). Sin ellos, el CI genera `.meta` nuevos en cada ejecución, lo que es válido pero hace inestables las referencias entre assets.
 
 ## 10. Créditos y licencias
 

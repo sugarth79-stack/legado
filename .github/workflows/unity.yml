@@ -21,10 +21,9 @@ concurrency:
   group: unity-${{ github.ref }}
   cancel-in-progress: true
 
-# Nota (riesgo conocido de la Tarea 5): ProjectSetup fija activeInputHandler en el
-# mismo proceso que ejecuta el build. Si en la primera ejecucion aparecen errores del
-# Input System, la solucion es commitear el directorio client/ProjectSettings/ generado
-# por Unity.
+# Nota: client/ProjectSettings/ProjectSettings.asset esta versionado con
+# activeInputHandler = 1 (solo Input System), para que el editor arranque ya con el
+# backend nuevo y el build no falle por "script class layout is incompatible".
 
 jobs:
   check-secrets:
@@ -153,13 +152,3 @@ jobs:
           path: build/StandaloneWindows64
           retention-days: 14
           if-no-files-found: error
-
-      # TEMPORAL: imprime el ProjectSettings.asset que genera Unity para versionarlo
-      # con activeInputHandler = Input System desde el arranque. Se quitará después.
-      - name: Mostrar ProjectSettings generado
-        if: always()
-        run: |
-          ls -la client/ProjectSettings || true
-          echo "=====BEGIN ProjectSettings.asset====="
-          cat client/ProjectSettings/ProjectSettings.asset || true
-          echo "=====END ProjectSettings.asset====="
