@@ -152,7 +152,7 @@ scripts/aws-dev.sh down    # lo apaga (Aurora se pausa sola)
 
 | Workflow | Qué comprueba |
 | --- | --- |
-| [`core-tests.yml`](.github/workflows/core-tests.yml) | `dotnet test` de `Legado.Core` en cada push y pull request |
+| [`core-tests.yml`](.github/workflows/core-tests.yml) | `dotnet test` de `Legado.Core.Tests` y `Legado.Client.Logic.Tests` en cada push y pull request |
 | [`infra.yml`](.github/workflows/infra.yml) | `terraform fmt` y `validate`, tflint con el ruleset de AWS, checkov, tests y build del módulo de Nakama, imagen arm64, prueba de humo con docker-compose y, si están configuradas las variables del repositorio, `terraform plan` del entorno dev con OIDC |
 | [`unity.yml`](.github/workflows/unity.yml) | Tests EditMode de Unity y build de Windows con GameCI; sube los artefactos `unity-test-results` y `Legado-Windows`. Necesita los secretos `UNITY_LICENSE`, `UNITY_EMAIL` y `UNITY_PASSWORD`; si faltan, omite los jobs de Unity sin fallar |
 
