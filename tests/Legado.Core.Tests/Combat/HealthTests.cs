@@ -62,10 +62,60 @@ public class HealthTests
         for (double t = 0; t < 4.9; t += 0.1) a.Update(t);
         b.Update(4.9);
         Assert.Equal(b.Current, a.Current);
+        // Golpes intercalados: a actualiza a menudo, b nunca entre golpes.
+        a.ApplyDamage(10, 4.9);
+        b.ApplyDamage(10, 4.9);
+        for (double t = 5; t < 9.8; t += 0.1) a.Update(t);
+        Assert.Equal(b.Current, a.Current);
+        a.ApplyDamage(20, 12);
+        b.ApplyDamage(20, 12);
+        Assert.Equal(80, a.Current);
+        Assert.Equal(80, b.Current);
         a.Update(100);
         b.Update(100);
         Assert.Equal(100, a.Current);
         Assert.Equal(100, b.Current);
+    }
+
+    [Fact]
+    public void Due_regeneration_is_resolved_before_damage_without_update()
+    {
+        var a = new Health(100, 5);
+        a.ApplyDamage(40, 0);
+        a.ApplyDamage(10, 10);
+        Assert.Equal(90, a.Current);
+
+        var b = new Health(100, 5);
+        b.ApplyDamage(40, 0);
+        b.Update(5);
+        b.ApplyDamage(10, 10);
+        Assert.Equal(90, b.Current);
+    }
+
+    [Fact]
+    public void Out_of_order_timestamps_keep_last_hit_monotonic()
+    {
+        var h = new Health(100, 5);
+        h.ApplyDamage(10, 10);
+        h.ApplyDamage(10, 3);
+        h.Update(14.99);
+        Assert.Equal(80, h.Current);
+        h.Update(15);
+        Assert.Equal(100, h.Current);
+    }
+
+    [Fact]
+    public void Hits_at_zero_health_never_go_negative_and_delay_regeneration()
+    {
+        var h = new Health(100, 5);
+        h.ApplyDamage(100, 0);
+        h.ApplyDamage(30, 2);
+        h.ApplyDamage(30, 4);
+        Assert.Equal(0, h.Current);
+        h.Update(8.99);
+        Assert.Equal(0, h.Current);
+        h.Update(9);
+        Assert.Equal(100, h.Current);
     }
 
     [Fact]

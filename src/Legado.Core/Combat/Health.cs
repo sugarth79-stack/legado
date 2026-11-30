@@ -25,9 +25,12 @@ namespace Legado.Core.Combat
         public void ApplyDamage(int amount, double now)
         {
             if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            // Primero se resuelve la regeneración ya debida, para no depender de si hubo Update entre medias.
+            Update(now);
             Current = amount >= Current ? 0 : Current - amount;
+            // Marcas de tiempo desordenadas: el último golpe es monótono (nunca retrocede).
+            _lastHit = _hasHit ? Math.Max(_lastHit, now) : now;
             _hasHit = true;
-            _lastHit = now;
         }
 
         /// <summary>Si han pasado al menos regenDelay segundos desde el último golpe, restaura la vida a Max.</summary>
