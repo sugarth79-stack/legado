@@ -92,6 +92,7 @@ jobs:
         with:
           projectPath: client
           testMode: editmode
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Subir resultados de tests
         if: always()
@@ -101,15 +102,6 @@ jobs:
           path: artifacts
           if-no-files-found: warn
 
-      # TEMPORAL: imprime el ProjectSettings.asset que genera Unity para versionarlo
-      # con activeInputHandler = Input System desde el arranque. Se quitará después.
-      - name: Mostrar ProjectSettings generado
-        if: always()
-        run: |
-          ls -la client/ProjectSettings || true
-          echo "=====BEGIN ProjectSettings.asset====="
-          cat client/ProjectSettings/ProjectSettings.asset || true
-          echo "=====END ProjectSettings.asset====="
 
   build-windows:
     name: Build de Windows
@@ -161,3 +153,13 @@ jobs:
           path: build/StandaloneWindows64
           retention-days: 14
           if-no-files-found: error
+
+      # TEMPORAL: imprime el ProjectSettings.asset que genera Unity para versionarlo
+      # con activeInputHandler = Input System desde el arranque. Se quitará después.
+      - name: Mostrar ProjectSettings generado
+        if: always()
+        run: |
+          ls -la client/ProjectSettings || true
+          echo "=====BEGIN ProjectSettings.asset====="
+          cat client/ProjectSettings/ProjectSettings.asset || true
+          echo "=====END ProjectSettings.asset====="
