@@ -25,6 +25,12 @@ namespace Legado.Client.Logic.Tests
         }
 
         [Fact]
+        public void Null_key_returns_empty_brackets_without_throwing()
+        {
+            Assert.Equal("[]", Make("es").Get(null));
+        }
+
+        [Fact]
         public void Missing_key_is_returned_in_brackets()
         {
             Assert.Equal("[nope]", Make("es").Get("nope"));

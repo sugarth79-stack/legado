@@ -37,6 +37,7 @@ namespace Legado.Client.Logic.Localization
         /// <summary>Texto de la clave en el idioma actual; "[clave]" si no existe.</summary>
         public string Get(string key)
         {
+            if (key == null) return "[]";
             return _tables[_language].TryGetValue(key, out var text) ? text : "[" + key + "]";
         }
 
