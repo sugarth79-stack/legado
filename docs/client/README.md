@@ -122,19 +122,19 @@ Muñeco de prácticas: 500 de vida, se regenera por completo 5 s después del ú
 | Tamaño del suelo | 100 m × 100 m |
 | Duración del mensaje de error | 2 s |
 
-**Preguntas de diseño pendientes para Nacho** (el cliente hace ahora lo indicado; no se ha decidido nada):
+**Decisiones de Nacho sobre controles y combate (30/11/2026)**. Se aplican en el subproyecto 3; hasta entonces el cliente se comporta como antes:
 
-1. Velocidad hacia atrás: hoy es igual que hacia delante (6 m/s). ¿Debe ser menor?
-2. Tab sin candidatos (nadie en rango y cono): hoy conserva el objetivo actual. ¿Es lo correcto?
-3. El alcance se mide en horizontal, de centro a centro. ¿Es lo que quieres, o debe contar el tamaño del objetivo?
-4. ¿Saltar interrumpe un lanzamiento en curso?
-5. Lanzar una habilidad con lanzamiento mientras te mueves: hoy el lanzamiento empieza y se interrumpe en el fotograma siguiente. ¿Debe rechazarse directamente al intentarlo?
-6. A/D como movimiento lateral mientras se mantiene el botón derecho: ¿confirmas que es lo que quieres?
-7. Girar no interrumpe el Disparo (solo moverse lo hace): ¿es lo correcto?
-8. Separador decimal en español: hoy los números salen con punto ("1.2"). ¿Debe ser coma?
-9. Título de la ventana del .exe: hoy es "client". ¿Qué título quieres?
-10. ¿La recarga global es común a todas las habilidades?
-11. Al seleccionar con clic, ¿hay un límite de distancia?
+1. Andar hacia atrás: 50 % de la velocidad (3 m/s).
+2. Tab sin candidatos (nadie en rango y cono): se conserva el objetivo actual (ya es así).
+3. Alcance: en 3D y de borde a borde (se resta el tamaño de cada criatura).
+4. Saltar interrumpe los lanzamientos interrumpibles.
+5. Lanzar una habilidad interrumpible en movimiento se rechaza con un mensaje localizado; no empieza.
+6. Esquema WoW confirmado: A/D giran; con el botón derecho pulsado, A/D son desplazamiento lateral; Q/E siempre laterales (ya es así).
+7. Girar no interrumpe un lanzamiento (ya es así).
+8. Separador decimal según idioma: "1,2" en español y "1.2" en inglés.
+9. Título de la ventana: "El Legado del Rey Ahogado"; el ejecutable sigue siendo `Legado.exe`.
+10. Recarga global de 1,5 s, común a todas las habilidades.
+11. La selección con clic no tiene límite de distancia (ya es así); las habilidades comprueban su propio alcance.
 
 ## 9. Riesgos conocidos de la primera ejecución
 
