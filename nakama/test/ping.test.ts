@@ -29,3 +29,9 @@ test("InitModule registra la RPC ping una sola vez", () => {
   assert.equal(calls[0][0], "ping");
   assert.equal(calls[0][1], bundle.rpcPing);
 });
+
+test("el bundle no contiene import/export", () => {
+  const file = path.join(__dirname, "..", "..", "build", "index.js");
+  const src = fs.readFileSync(file, "utf8");
+  assert.doesNotMatch(src, /^\s*(import|export)\b/m);
+});

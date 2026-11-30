@@ -9,8 +9,8 @@
     "test": "node --test \"build-test/test/*.test.js\""
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "nakama-runtime": "github:heroiclabs/nakama-common",
+    "@types/node": "^22.20.7",
+    "nakama-runtime": "github:heroiclabs/nakama-common#172dadae8b98dbc3973cf9d4514ba87b519018fe",
     "typescript": "~5.9"
   }
 }
