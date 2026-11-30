@@ -101,6 +101,16 @@ jobs:
           path: artifacts
           if-no-files-found: warn
 
+      # TEMPORAL: imprime el ProjectSettings.asset que genera Unity para versionarlo
+      # con activeInputHandler = Input System desde el arranque. Se quitará después.
+      - name: Mostrar ProjectSettings generado
+        if: always()
+        run: |
+          ls -la client/ProjectSettings || true
+          echo "=====BEGIN ProjectSettings.asset====="
+          cat client/ProjectSettings/ProjectSettings.asset || true
+          echo "=====END ProjectSettings.asset====="
+
   build-windows:
     name: Build de Windows
     needs: [check-secrets, tests]
@@ -151,13 +161,3 @@ jobs:
           path: build/StandaloneWindows64
           retention-days: 14
           if-no-files-found: error
-
-      # TEMPORAL: guarda los ProjectSettings que genera Unity para versionarlos
-      # (activeInputHandler = Input System desde el arranque). Se quitará después.
-      - name: Subir ProjectSettings generados
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: project-settings
-          path: client/ProjectSettings
-          retention-days: 3
