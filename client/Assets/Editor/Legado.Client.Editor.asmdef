@@ -3,6 +3,7 @@
   "rootNamespace": "Legado.Client.Editor",
   "references": [
     "Legado.Client",
+    "Unity.RenderPipelines.Core.Runtime",
     "Unity.RenderPipelines.Universal.Runtime"
   ],
   "includePlatforms": [
