@@ -1,0 +1,149 @@
+name: Cliente Unity
+
+on:
+  push:
+    paths:
+      - "client/**"
+      - "src/**"
+      - "scripts/sync-unity-libs.*"
+      - ".github/workflows/unity.yml"
+  pull_request:
+    paths:
+      - "client/**"
+      - "src/**"
+      - "scripts/sync-unity-libs.*"
+      - ".github/workflows/unity.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-${{ github.ref }}
+  cancel-in-progress: true
+
+# Nota (riesgo conocido de la Tarea 5): ProjectSetup fija activeInputHandler en el
+# mismo proceso que ejecuta el build. Si en la primera ejecucion aparecen errores del
+# Input System, la solucion es commitear el directorio client/ProjectSettings/ generado
+# por Unity.
+
+jobs:
+  check-secrets:
+    name: Comprobar secretos de Unity
+    runs-on: ubuntu-latest
+    outputs:
+      has_license: ${{ steps.check.outputs.has_license }}
+    steps:
+      - name: Comprobar licencia de Unity
+        id: check
+        env:
+          HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+          HAS_EMAIL: ${{ secrets.UNITY_EMAIL != '' }}
+          HAS_PASSWORD: ${{ secrets.UNITY_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_LICENSE" = "true" ] && [ "$HAS_EMAIL" = "true" ] && [ "$HAS_PASSWORD" = "true" ]; then
+            echo "has_license=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_license=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Faltan los secretos UNITY_LICENSE, UNITY_EMAIL o UNITY_PASSWORD (o es un PR desde un fork). Se omiten los jobs de Unity."
+          fi
+
+  tests:
+    name: Tests EditMode
+    needs: check-secrets
+    if: needs.check-secrets.outputs.has_license == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Sincronizar DLL de Legado.Core y Legado.Client.Logic
+        run: scripts/sync-unity-libs.sh
+
+      - name: Liberar espacio en disco
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Cachear Library
+        uses: actions/cache@v4
+        with:
+          path: client/Library
+          key: Library-${{ runner.os }}-${{ hashFiles('client/Assets/**', 'client/Packages/**', 'client/ProjectSettings/**') }}
+          restore-keys: |
+            Library-${{ runner.os }}-
+
+      - name: Ejecutar tests EditMode
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: client
+          testMode: editmode
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Subir resultados de tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-test-results
+          path: artifacts
+          if-no-files-found: warn
+
+  build-windows:
+    name: Build de Windows
+    needs: [check-secrets, tests]
+    if: needs.check-secrets.outputs.has_license == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Sincronizar DLL de Legado.Core y Legado.Client.Logic
+        run: scripts/sync-unity-libs.sh
+
+      - name: Liberar espacio en disco
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Cachear Library
+        uses: actions/cache@v4
+        with:
+          path: client/Library
+          key: Library-${{ runner.os }}-${{ hashFiles('client/Assets/**', 'client/Packages/**', 'client/ProjectSettings/**') }}
+          restore-keys: |
+            Library-${{ runner.os }}-
+
+      - name: Compilar para Windows
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: client
+          targetPlatform: StandaloneWindows64
+          buildMethod: Legado.Client.Editor.BuildScript.BuildWindows
+          buildName: Legado
+
+      - name: Subir build de Windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: Legado-Windows
+          path: build/StandaloneWindows64
+          retention-days: 14
+          if-no-files-found: error
