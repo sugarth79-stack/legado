@@ -145,6 +145,7 @@ resource "aws_vpc_security_group_egress_rule" "all" {
 # --- Tarea y servicio ---
 
 resource "aws_ecs_task_definition" "this" {
+  #checkov:skip=CKV_AWS_336:Nakama escribe en su sistema de ficheros (datos y módulos en /nakama/data); sin comprobar en dev, no se fuerza solo lectura
   family                   = "${var.name}-nakama"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
@@ -163,14 +164,10 @@ resource "aws_ecs_task_definition" "this" {
     image     = "${aws_ecr_repository.this.repository_url}:${var.image_tag}"
     essential = true
 
-    # Con `sh -c` el comando debe ser UNA sola cadena (igual que local/docker-compose.yml).
-    entryPoint = ["/bin/sh", "-ecx"]
-    command = [join(" ", [
-      "/nakama/nakama migrate up --database.address \"$DB_USER:$DB_PASS@$DB_HOST:5432/$DB_NAME\" &&",
-      "exec /nakama/nakama --name nakama1",
-      "--database.address \"$DB_USER:$DB_PASS@$DB_HOST:5432/$DB_NAME\"",
-      "--runtime.js_entrypoint index.js",
-    ])]
+    # Sin -x: no se debe imprimir la contraseña en los logs. El comando es UNA
+    # sola cadena (el script entrypoint.sh) porque `sh -c` toma un único argumento.
+    entryPoint = ["/bin/sh", "-ec"]
+    command    = [file("${path.module}/entrypoint.sh")]
 
     portMappings = [
       { containerPort = 7350, protocol = "tcp" },
