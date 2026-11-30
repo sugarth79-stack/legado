@@ -5,7 +5,7 @@
 
 MMO de mundo abierto de piratas con estética low-poly, en un **mundo original** inspirado en el espíritu de One Piece. Creas tu pirata, marine o cazarrecompensas, subes de nivel, mejoras tu barco y tu tripulación, consigues frutas del diablo en mazmorras y compites por encontrar **El Legado del Rey Ahogado**.
 
-> **Estado:** en desarrollo temprano. Hay reglas del juego, infraestructura de desarrollo y CI, pero todavía no hay cliente jugable. Ver la [hoja de ruta](#hoja-de-ruta).
+> **Estado:** en desarrollo temprano. Hay reglas del juego, infraestructura de desarrollo y CI. El cliente Unity base (subproyecto 2) está en curso: el código está escrito, pero pendiente de que el CI de Unity lo compile y de que Nacho lo abra en el editor. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Índice
 
@@ -41,7 +41,7 @@ El documento de diseño completo (GDD) está en [`docs/superpowers/specs/2026-11
 | Capa | Tecnología |
 | --- | --- |
 | Reglas del juego compartidas | C# (`netstandard2.1`, C# 9), sin dependencias — `src/Legado.Core` |
-| Cliente | Unity (C#), estética low-poly *(pendiente, subproyecto 2)* |
+| Cliente | Unity 6.3 LTS (C#), URP, Input System, estética low-poly *(base en curso, subproyecto 2)* |
 | Backend de juego | [Nakama](https://heroiclabs.com/nakama/) 3.39.0 con módulos en TypeScript — `nakama/` |
 | Servidores de zona | Unity headless autoritativo en Amazon GameLift *(pendiente)* |
 | Infraestructura | AWS (eu-west-1): ECS Fargate ARM, Aurora Serverless v2 PostgreSQL, ECR, Secrets Manager, Budgets — Terraform |
@@ -52,20 +52,23 @@ El documento de diseño completo (GDD) está en [`docs/superpowers/specs/2026-11
 ```text
 .
 ├── src/Legado.Core/          Reglas del juego compartidas por cliente y servidor (C#)
-├── tests/Legado.Core.Tests/  Tests de las reglas (xUnit)
+├── src/Legado.Client.Logic/  Lógica del cliente sin Unity (cámara, entrada, localización, HUD)
+├── tests/                    Tests xUnit de Legado.Core y Legado.Client.Logic
+├── client/                   Proyecto Unity (cliente); ver docs/client/README.md
 ├── nakama/                   Módulo TypeScript del runtime de Nakama y su Dockerfile
 ├── local/                    Entorno local: Nakama + PostgreSQL con docker-compose
 ├── infra/
 │   ├── bootstrap/            Bucket de estado de Terraform y rol OIDC de CI (se aplica una vez)
 │   ├── modules/              network, database, nakama y budget
 │   └── envs/dev/             Entorno dev en AWS
-├── scripts/                  aws-dev.sh (encender/apagar dev), local-smoke.sh, test-local.sh
+├── scripts/                  aws-dev.sh, local-smoke.sh, test-local.sh, sync-unity-libs.ps1/.sh
 ├── tools/                    Sustituto local de xUnit para entornos sin acceso a NuGet
 ├── docs/
 │   ├── infra/README.md       Runbook de la infraestructura
+│   ├── client/README.md      Runbook del cliente Unity
 │   └── superpowers/          GDD, diseños (specs) y planes de cada subproyecto
 ├── .claude/agents/           Definiciones del equipo de agentes
-├── .github/workflows/        CI: core-tests.yml e infra.yml
+├── .github/workflows/        CI: core-tests.yml, infra.yml y unity.yml
 ├── CLAUDE.md                 Reglas del proyecto para los agentes
 └── Legado.sln
 ```
@@ -77,6 +80,7 @@ El documento de diseño completo (GDD) está en [`docs/superpowers/specs/2026-11
 | Reglas del juego (`Legado.Core`) | [.NET SDK 8](https://dotnet.microsoft.com/download) |
 | Módulo de Nakama | Node.js 22 y npm |
 | Entorno local | Docker con Docker Compose |
+| Cliente Unity (Windows) | Unity Hub, editor `6000.3.26f1`, .NET SDK 8 y una cuenta de Unity gratuita (ver [runbook del cliente](docs/client/README.md)) |
 | Infraestructura en AWS | Terraform ≥ 1.11, AWS CLI v2 y una cuenta de AWS (ver runbook) |
 
 ## Primeros pasos
@@ -93,6 +97,16 @@ dotnet test Legado.sln
 ```
 
 Si tu entorno no tiene acceso a nuget.org, `scripts/test-local.sh [filtro]` ejecuta los mismos tests con el sustituto local de xUnit de `tools/`.
+
+### Cliente Unity
+
+En Windows, antes de abrir `client/` en Unity Hub:
+
+```powershell
+.\scripts\sync-unity-libs.ps1
+```
+
+La guía completa (licencia, apertura, controles, qué es provisional) está en [`docs/client/README.md`](docs/client/README.md).
 
 ### Módulo de Nakama
 
@@ -140,6 +154,7 @@ scripts/aws-dev.sh down    # lo apaga (Aurora se pausa sola)
 | --- | --- |
 | [`core-tests.yml`](.github/workflows/core-tests.yml) | `dotnet test` de `Legado.Core` en cada push y pull request |
 | [`infra.yml`](.github/workflows/infra.yml) | `terraform fmt` y `validate`, tflint con el ruleset de AWS, checkov, tests y build del módulo de Nakama, imagen arm64, prueba de humo con docker-compose y, si están configuradas las variables del repositorio, `terraform plan` del entorno dev con OIDC |
+| [`unity.yml`](.github/workflows/unity.yml) | Tests EditMode de Unity y build de Windows con GameCI; sube los artefactos `unity-test-results` y `Legado-Windows`. Necesita los secretos `UNITY_LICENSE`, `UNITY_EMAIL` y `UNITY_PASSWORD`; si faltan, omite los jobs de Unity sin fallar |
 
 El CI **nunca** aplica cambios en AWS.
 
@@ -171,7 +186,7 @@ Detalle completo en [`docs/superpowers/plans/2026-11-26-roadmap.md`](docs/superp
 | --- | --- | --- |
 | 0 | Reglas del juego (`Legado.Core`) | ✅ Hecho |
 | 1 | Infraestructura de desarrollo | ✅ Hecho (pendiente de desplegar en AWS) |
-| 2 | Cliente Unity base | ⏳ Siguiente |
+| 2 | Cliente Unity base | 🚧 En curso (pendiente del primer CI de Unity) |
 | 3 | Primera versión jugable (un jugador) | Pendiente |
 | 4 | Multijugador | Pendiente |
 | 5 | Beta privada con amigos | Pendiente |
@@ -192,6 +207,8 @@ Detalle completo en [`docs/superpowers/plans/2026-11-26-roadmap.md`](docs/superp
 | [Hoja de ruta](docs/superpowers/plans/2026-11-26-roadmap.md) | Subproyectos, dependencias y equipo de agentes |
 | [Plan de Legado.Core](docs/superpowers/plans/2026-11-26-legado-core.md) | Subproyecto 0 |
 | [Diseño](docs/superpowers/specs/2026-11-30-infra-dev-design.md) y [plan](docs/superpowers/plans/2026-11-30-infra-dev.md) de infraestructura | Subproyecto 1 |
+| [Diseño](docs/superpowers/specs/2026-11-30-cliente-unity-design.md) y [plan](docs/superpowers/plans/2026-11-30-cliente-unity.md) del cliente Unity | Subproyecto 2 |
+| [Runbook del cliente Unity](docs/client/README.md) | Licencia, abrir el proyecto, controles, descargar el build, valores provisionales |
 | [Runbook de infraestructura](docs/infra/README.md) | Crear la cuenta, desplegar, encender, apagar y costes |
 | [Entorno local](local/README.md) | Uso de docker-compose y prueba de humo |
 
