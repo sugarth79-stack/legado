@@ -1,0 +1,47 @@
+# Entorno local de desarrollo: Nakama + PostgreSQL.
+# ATENCION: las credenciales de este fichero son SOLO para desarrollo local.
+# No se usan en ningun entorno desplegado ni deben reutilizarse.
+name: legado-local
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: nakama
+      POSTGRES_PASSWORD: localdb # solo desarrollo local
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nakama"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  nakama:
+    image: heroiclabs/nakama:3.39.0
+    entrypoint: ["/bin/sh", "-ecx"]
+    # Con `sh -c` el comando debe ser UN solo argumento (cadena unica).
+    command:
+      - >-
+        /nakama/nakama migrate up --database.address postgres:localdb@postgres:5432/nakama &&
+        exec /nakama/nakama --name nakama1
+        --database.address postgres:localdb@postgres:5432/nakama
+        --runtime.js_entrypoint index.js
+        --logger.level DEBUG
+        --session.token_expiry_sec 7200
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ../nakama/build:/nakama/data/modules:ro
+    ports:
+      - "7350:7350" # API
+      - "7351:7351" # consola
+    healthcheck:
+      test: ["CMD", "/nakama/nakama", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres-data:
