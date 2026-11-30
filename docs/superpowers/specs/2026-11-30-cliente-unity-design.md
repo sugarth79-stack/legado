@@ -37,7 +37,7 @@ Multijugador, Nakama, enemigos que atacan, IA, razas/clases/frutas reales, barco
 ## Decisiones técnicas de Claude (aprobadas)
 
 - Unity **6.3 LTS** (6000.3.x), **URP**, **Input System** nuevo.
-- Reglas de combate en `Legado.Core`; Unity consume Legado.Core como **DLL compilada** copiada por script a `client/Assets/Plugins/LegadoCore/` (no versionada).
+- Reglas de combate en `Legado.Core`; Unity consume Legado.Core como **DLL compilada** copiada por script a `client/Assets/Plugins/Legado/` (no versionada).
 - CI con GameCI: tests de Unity y build de Windows como artefacto.
 - Créditos de assets en `client/CREDITS.md`.
 
