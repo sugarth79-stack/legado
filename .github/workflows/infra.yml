@@ -1,0 +1,150 @@
+name: Infraestructura
+
+on:
+  push:
+    paths:
+      - "infra/**"
+      - "nakama/**"
+      - "local/**"
+      - "scripts/**"
+      - ".github/workflows/infra.yml"
+  pull_request:
+    paths:
+      - "infra/**"
+      - "nakama/**"
+      - "local/**"
+      - "scripts/**"
+      - ".github/workflows/infra.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.13"
+          terraform_wrapper: false
+
+      - name: Formato
+        run: terraform fmt -check -recursive infra
+
+      - name: Validar raices y modulos
+        run: |
+          set -euo pipefail
+          for dir in infra/bootstrap infra/envs/dev infra/modules/*/; do
+            echo "::group::validate $dir"
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+            echo "::endgroup::"
+          done
+
+      - uses: terraform-linters/setup-tflint@v4
+
+      - name: tflint
+        env:
+          # tflint --init descarga el ruleset desde la API de GitHub; con token
+          # evitamos el límite de peticiones sin autenticar de los runners.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tflint --init --config "$GITHUB_WORKSPACE/infra/.tflint.hcl"
+          tflint --recursive --chdir infra --config "$GITHUB_WORKSPACE/infra/.tflint.hcl"
+
+      - name: Checkov
+        run: |
+          pip install checkov==3.4.11
+          checkov -d infra --quiet --compact
+
+  nakama:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nakama/package-lock.json
+
+      - name: Dependencias
+        run: npm ci
+        working-directory: nakama
+
+      - name: Tests
+        run: npm test
+        working-directory: nakama
+
+      - name: Compilar
+        run: npm run build
+        working-directory: nakama
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construir imagen linux/arm64 (sin publicar)
+        run: docker buildx build --platform linux/arm64 -f nakama/Dockerfile nakama
+
+  local-smoke:
+    needs: nakama
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nakama/package-lock.json
+
+      - name: Prueba de humo local
+        run: scripts/local-smoke.sh
+
+  plan-dev:
+    if: >-
+      vars.AWS_PLAN_ROLE_ARN != '' && vars.TF_STATE_BUCKET != '' && vars.BUDGET_EMAIL != '' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/master'))
+    needs: terraform
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      TF_VAR_allowed_cidrs: '["127.0.0.1/32"]'
+      TF_VAR_budget_email: ${{ vars.BUDGET_EMAIL }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.13"
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: eu-west-1
+
+      - name: Init
+        working-directory: infra/envs/dev
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          if [ -z "$TF_STATE_BUCKET" ]; then
+            echo "::error::La variable TF_STATE_BUCKET esta vacia"
+            exit 1
+          fi
+          terraform init -input=false -backend-config="bucket=$TF_STATE_BUCKET"
+
+      - name: Plan
+        working-directory: infra/envs/dev
+        run: terraform plan -lock=false -input=false -no-color

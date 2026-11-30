@@ -1,0 +1,4 @@
+# Copia a terraform.tfvars (ignorado por git) y sustituye los marcadores.
+allowed_cidrs = ["<tu-ip-publica>/32"]
+budget_email  = "<correo-para-avisos-de-presupuesto>"
+# nakama_image_tag = "latest"

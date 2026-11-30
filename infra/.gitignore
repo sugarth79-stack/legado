@@ -1,0 +1,12 @@
+# Terraform / OpenTofu
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+# .terraform.lock.hcl NO se ignora: debe versionarse
+backend.hcl
+# Planes guardados (contienen valores sensibles) y volcados de errores
+*.plan
+*.tfplan
+crash.log
