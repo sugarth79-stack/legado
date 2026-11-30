@@ -1,6 +1,7 @@
 using Legado.Client.Combat;
 using Legado.Client.Player;
 using Legado.Client.Provisional;
+using Legado.Client.UI;
 using UnityEngine;
 
 namespace Legado.Client.World
@@ -8,7 +9,8 @@ namespace Legado.Client.World
     /// <summary>
     /// Monta el mundo de prueba en tiempo de ejecución (la escena solo contiene este componente):
     /// luz direccional, suelo, personaje con CharacterController, cámara en tercera persona,
-    /// selección de objetivo y un muñeco de prácticas a 10 m delante del personaje.
+    /// selección de objetivo, un muñeco de prácticas a 10 m delante del personaje, el combate de
+    /// prueba y el HUD (con un único LocalizationHub compartido, en español por defecto).
     /// Los modelos de Kenney (importados con glTFast) los asigna ProjectSetup; si falta alguno
     /// se usan primitivas de Unity.
     /// </summary>
@@ -59,7 +61,9 @@ namespace Legado.Client.World
             CreateDecoration();
             var player = CreatePlayer(out var playerHeight);
             CreateTrainingDummy(player.transform);
-            CreateCamera(player, playerHeight);
+            var camera = CreateCamera(player, playerHeight, out var targeting);
+            var combat = CreateCombat(player, targeting);
+            HudBuilder.Build(LocalizationHub.CreateDefault(), combat, targeting, camera);
 
             // Con autoSyncTransforms desactivado, sincroniza ya las posiciones fijadas por transform
             // para que el CharacterController parta de su sitio.
@@ -205,7 +209,7 @@ namespace Legado.Client.World
             dummy.AddComponent<TrainingDummy>();
         }
 
-        private static void CreateCamera(PlayerController player, float playerHeight)
+        private static Camera CreateCamera(PlayerController player, float playerHeight, out TargetingController targeting)
         {
             var go = new GameObject("Main Camera");
             go.tag = "MainCamera";
@@ -217,8 +221,16 @@ namespace Legado.Client.World
             var thirdPerson = go.AddComponent<ThirdPersonCamera>();
             thirdPerson.Initialize(player.transform, player, input, playerHeight * 0.9f);
 
-            var targeting = player.gameObject.AddComponent<TargetingController>();
+            targeting = player.gameObject.AddComponent<TargetingController>();
             targeting.Initialize(player.transform, input, camera);
+            return camera;
+        }
+
+        private static PlayerCombat CreateCombat(PlayerController player, TargetingController targeting)
+        {
+            var combat = player.gameObject.AddComponent<PlayerCombat>();
+            combat.Initialize(player, player.GetComponent<PlayerInputReader>(), targeting);
+            return combat;
         }
 
         private static void RemoveCollider(GameObject go)

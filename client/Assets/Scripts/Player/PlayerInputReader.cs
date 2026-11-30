@@ -8,8 +8,8 @@ namespace Legado.Client.Player
     /// <summary>
     /// Lee teclado y ratón con el Input System (acciones creadas en código, sin .inputactions)
     /// y publica el estado del fotograma: intención de movimiento (vía MovementMapper), botones
-    /// del ratón, arrastre, rueda, clics sin arrastre, Tab y Esc. Se ejecuta antes que el resto
-    /// de componentes para que todos lean el mismo estado en el fotograma.
+    /// del ratón, arrastre, rueda, clics sin arrastre, Tab, Esc y teclas 1-6 de la barra de acciones.
+    /// Se ejecuta antes que el resto de componentes para que todos lean el mismo estado en el fotograma.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     [DisallowMultipleComponent]
@@ -32,6 +32,7 @@ namespace Legado.Client.Player
         private InputAction pointer;
         private InputAction nextTarget;
         private InputAction clearTarget;
+        private InputAction[] actionSlots;
         private InputAction[] all;
 
         private readonly ButtonDrag left = new ButtonDrag();
@@ -65,6 +66,9 @@ namespace Legado.Client.Player
         /// <summary>Esc pulsado en este fotograma.</summary>
         public bool ClearTargetPressed { get; private set; }
 
+        /// <summary>Hueco de la barra de acciones pulsado en este fotograma (0 = tecla 1 ... 5 = tecla 6) o -1.</summary>
+        public int ActionSlotPressed { get; private set; } = -1;
+
         private void Awake()
         {
             forward = Button("Forward", "<Keyboard>/w");
@@ -81,12 +85,21 @@ namespace Legado.Client.Player
             pointer = new InputAction("Pointer", InputActionType.Value, "<Mouse>/position", expectedControlType: "Vector2");
             nextTarget = Button("NextTarget", "<Keyboard>/tab");
             clearTarget = Button("ClearTarget", "<Keyboard>/escape");
+            actionSlots = new[]
+            {
+                Button("ActionSlot1", "<Keyboard>/1"), Button("ActionSlot2", "<Keyboard>/2"),
+                Button("ActionSlot3", "<Keyboard>/3"), Button("ActionSlot4", "<Keyboard>/4"),
+                Button("ActionSlot5", "<Keyboard>/5"), Button("ActionSlot6", "<Keyboard>/6"),
+            };
 
-            all = new[]
+            var fixedActions = new[]
             {
                 forward, backward, turnLeft, turnRight, strafeLeft, strafeRight, jump,
                 leftButton, rightButton, look, scroll, pointer, nextTarget, clearTarget,
             };
+            all = new InputAction[fixedActions.Length + actionSlots.Length];
+            fixedActions.CopyTo(all, 0);
+            actionSlots.CopyTo(all, fixedActions.Length);
         }
 
         private void OnEnable()
@@ -125,6 +138,17 @@ namespace Legado.Client.Player
 
             NextTargetPressed = nextTarget.WasPressedThisFrame();
             ClearTargetPressed = clearTarget.WasPressedThisFrame();
+
+            // Si se pulsan varias teclas en el mismo fotograma, gana la de número más bajo.
+            ActionSlotPressed = -1;
+            for (var i = 0; i < actionSlots.Length; i++)
+            {
+                if (actionSlots[i].WasPressedThisFrame())
+                {
+                    ActionSlotPressed = i;
+                    break;
+                }
+            }
 
             Movement = MovementMapper.Map(
                 forward.IsPressed(), backward.IsPressed(),
