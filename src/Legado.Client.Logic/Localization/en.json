@@ -1,0 +1,15 @@
+{
+  "ability.test_basic_attack.name": "Basic attack",
+  "ability.test_heavy_strike.name": "Heavy strike",
+  "ability.test_shot.name": "Shot",
+  "target.none": "No target",
+  "target.training_dummy": "Training dummy",
+  "cast.interrupted": "Cast interrupted",
+  "error.on_cooldown": "That ability isn't ready yet",
+  "error.no_target": "You have no target",
+  "error.out_of_range": "You are too far away",
+  "error.already_casting": "You are already casting",
+  "settings.language": "Language",
+  "language.es": "Español",
+  "language.en": "English"
+}

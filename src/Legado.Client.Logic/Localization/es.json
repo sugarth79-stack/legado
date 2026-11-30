@@ -1,0 +1,15 @@
+{
+  "ability.test_basic_attack.name": "Ataque básico",
+  "ability.test_heavy_strike.name": "Golpe fuerte",
+  "ability.test_shot.name": "Disparo",
+  "target.none": "Sin objetivo",
+  "target.training_dummy": "Muñeco de prácticas",
+  "cast.interrupted": "Lanzamiento interrumpido",
+  "error.on_cooldown": "Esa habilidad aún no está lista",
+  "error.no_target": "No tienes objetivo",
+  "error.out_of_range": "Estás demasiado lejos",
+  "error.already_casting": "Ya estás lanzando otra habilidad",
+  "settings.language": "Idioma",
+  "language.es": "Español",
+  "language.en": "English"
+}
