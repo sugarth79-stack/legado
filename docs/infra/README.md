@@ -12,7 +12,7 @@ Cifras aproximadas; dependen de las horas encendido, de la IP pública y del tr�
 | Beta privada | ~120 h | 25-35 EUR/mes |
 | 24/7 | ~730 h | ~140 EUR/mes |
 
-Con Nakama parado (`scripts/aws-dev.sh down`) y Aurora pausada, el coste de cómputo es casi cero; quedan almacenamiento, IPv4 públicas y similares.
+Con Nakama parado (`scripts/aws-dev.sh down`) y Aurora pausada, el coste de cómputo es casi cero. Con Nakama apagado no hay ninguna IPv4 pública (solo la tiene la tarea Fargate mientras corre). Lo residual es el almacenamiento y las copias de seguridad de Aurora, el almacenamiento de ECR y 2 secretos de Secrets Manager (0,40 USD/mes cada uno: el de la base de datos y el de las claves de Nakama): en total, **≈ 1–1,5 USD/mes**.
 
 ## Requisitos en tu máquina
 
@@ -23,7 +23,8 @@ Con Nakama parado (`scripts/aws-dev.sh down`) y Aurora pausada, el coste de cóm
 
 1. Crea la cuenta en https://aws.amazon.com con un correo propio y elige el **plan de pago** (Paid plan), no el gratuito: el plan gratuito limita servicios y expira, y esta infraestructura necesita ECS, Aurora y OIDC sin restricciones.
 2. Entra como usuario root y activa **MFA** en root (Seguridad de la cuenta, preferiblemente clave FIDO2 o app TOTP).
-3. A partir de aquí **no vuelvas a usar root** salvo para tareas que solo él puede hacer. Guarda sus credenciales fuera de uso diario.
+3. Todavía como root, abre **Account** (menú de la cuenta, arriba a la derecha), busca **IAM user and role access to Billing information**, pulsa **Edit**, marca **Activate IAM Access** y guarda. Sin esto, el administrador de Identity Center (paso 2) no puede ver Billing, Budgets ni Cost Explorer aunque tenga `AdministratorAccess`.
+4. A partir de aquí **no vuelvas a usar root** salvo para tareas que solo él puede hacer. Guarda sus credenciales fuera de uso diario.
 
 ## 2. IAM Identity Center y usuario administrador
 
@@ -57,7 +58,8 @@ cd infra/bootstrap
 cp terraform.tfvars.example terraform.tfvars
 # Edita terraform.tfvars:
 #   state_bucket_name = "<nombre globalmente unico, p. ej. legado-tfstate-<sufijo>>"
-#   github_repository = "<propietario>/<repositorio>"
+#   # github_repository = "sugarth79-stack/legado"  # valor por defecto
+#   Descomenta github_repository solo si el repositorio es otro (propietario/nombre).
 
 terraform init
 terraform plan -out=bootstrap.plan
@@ -65,7 +67,7 @@ terraform apply bootstrap.plan
 terraform output
 ```
 
-Anota las salidas `state_bucket_name` y `ci_plan_role_arn`: se usan en los pasos 4 y 5. Crea el bucket (versionado, cifrado, sin acceso público, TLS obligatorio), el proveedor OIDC de GitHub y el rol `legado-ci-plan` (ReadOnlyAccess más lectura del estado y escritura solo del archivo de bloqueo).
+Anota las salidas `state_bucket_name` y `ci_plan_role_arn`: se usan en los pasos 4 y 5. Crea el bucket (versionado, cifrado, sin acceso público, TLS obligatorio), el proveedor OIDC de GitHub y el rol `legado-ci-plan` (ReadOnlyAccess, lectura del estado, escritura solo del archivo de bloqueo y lectura del secreto de claves de Nakama de dev; ver "Alcance del rol de CI" en las Notas).
 
 Después de `apply`, en `infra/bootstrap/` queda el archivo `terraform.tfstate` (ignorado por git). Es pequeño pero **no debe perderse**: sin él, Terraform no sabe que el bucket y el rol existen. Elige una:
 
@@ -84,7 +86,7 @@ terraform {
 }
 ```
 
-  y ejecuta `terraform init -migrate-state` (responde `yes`). Luego puedes borrar el `terraform.tfstate` local. No subas `backend.tf` con el nombre real del bucket si prefieres mantenerlo fuera del repositorio. El rol de CI solo lee `envs/*`, así que el estado de bootstrap queda fuera de su alcance.
+  y ejecuta `terraform init -migrate-state` (responde `yes`). Luego puedes borrar el `terraform.tfstate` local. No subas `backend.tf` con el nombre real del bucket si prefieres mantenerlo fuera del repositorio. Ten en cuenta que el rol de CI tiene `ReadOnlyAccess` y **puede leer cualquier objeto del bucket**, también este estado (ver "Alcance del rol de CI" en las Notas).
 
 ## 4. Variables del repositorio en GitHub
 
@@ -114,10 +116,19 @@ curl -s https://checkip.amazonaws.com    # tu IP publica
 #   # nakama_image_tag = "latest"   (opcional)
 
 terraform init -backend-config=backend.hcl
+
+# Comprueba que la versión de Aurora del módulo (engine_version, por defecto 16.8)
+# se ofrece para clústeres nuevos en la región:
+aws rds describe-db-engine-versions --engine aurora-postgresql \
+  --query "DBEngineVersions[?starts_with(EngineVersion,'16.')].EngineVersion" \
+  --output text --region eu-west-1
+
 terraform plan -out=dev.plan
 ```
 
-Revisa el plan antes de seguir. `backend.hcl` y `terraform.tfvars` están ignorados por git. Si tu IP cambia, actualiza `allowed_cidrs` y vuelve a aplicar.
+Si `16.8` no aparece en la lista, no sigas: avisa para cambiar `engine_version` (debe ser 16.3 o superior). Revisa el plan antes de seguir. `backend.hcl`, `terraform.tfvars` y los planes guardados (`*.plan`, `*.tfplan`) están ignorados por git. Si tu IP cambia, actualiza `allowed_cidrs` y vuelve a aplicar. `allowed_cidrs` no admite una lista vacía, CIDR inválidos ni `0.0.0.0/0`.
+
+El `/32` que devuelve checkip puede estar compartido con otros clientes de tu operador si usa CGNAT. Aun así la consola y la API están protegidas: las claves de Nakama son aleatorias (paso 8), no las de por defecto.
 
 ```bash
 terraform apply dev.plan
@@ -171,11 +182,26 @@ Con la IP de `status`:
 
 Solo responden a las IP de `allowed_cidrs`. La IP pública cambia en cada arranque.
 
-> **Pendiente:** el endurecimiento de las claves de la consola y del servidor de Nakama (credenciales de la consola, `server_key`, clave HTTP) llegará en una corrección posterior. Hasta entonces no expongas más CIDR que el tuyo ni uses datos reales.
+Las claves de Nakama se generan al azar en el `apply` y se guardan en el secreto `legado-dev-nakama-keys` de Secrets Manager. Para leerlas (desde la raíz del repositorio):
 
-## 9. Confirmar el aviso de presupuesto
+```bash
+aws secretsmanager get-secret-value \
+  --secret-id "$(terraform -chdir=infra/envs/dev output -raw nakama_keys_secret_arn)" \
+  --query SecretString --output text
+```
 
-Al crearse el presupuesto, AWS Budgets envía los avisos al correo de `budget_email`. Revisa esa bandeja (y spam) tras el `apply` y confirma cualquier mensaje de suscripción o verificación que llegue. Si no llega nada, comprueba en **Billing → Budgets** que existe el presupuesto `legado-dev-mensual` y que el correo es correcto.
+- **Consola** (`http://<ip>:7351`): usuario `admin`, contraseña `console_password`.
+- **Clientes del juego**: usan `server_key` como clave del servidor.
+- **RPC de servidor a servidor** (`/v2/rpc/...?http_key=...`): usan `http_key`.
+- `console_signing_key`, `session_encryption_key` y `session_refresh_encryption_key` son internas de Nakama; no hace falta usarlas.
+
+No pegues estos valores en el repositorio, en issues ni en logs.
+
+## 9. Aviso de presupuesto y revisión de costes
+
+El presupuesto `legado-dev-mensual` avisa directamente al correo de `budget_email`: los suscriptores por correo de AWS Budgets **no necesitan confirmación**, así que tras el `apply` no llega ningún mensaje. Los avisos solo llegan cuando el gasto real supera un umbral.
+
+Los datos de coste llegan con unas **24 h de retraso**: un aviso puede llegar al día siguiente de encender algo. Para revisar costes en cualquier momento, usa **Billing → Cost Explorer** y **Billing → Budgets** (comprueba ahí que el presupuesto existe y que el correo es el correcto). Si el administrador de Identity Center no ve Billing, falta el paso 1.3.
 
 ## 10. Destruir todo
 
@@ -186,7 +212,7 @@ cd infra/envs/dev
 terraform destroy
 ```
 
-Si el repositorio ECR contiene imágenes, el `destroy` puede fallar; borra las imágenes antes (consola de ECR o `aws ecr batch-delete-image`) y repite.
+El repositorio ECR tiene `force_delete = true`: `destroy` lo borra junto con sus imágenes, sin pasos previos. El secreto de claves de Nakama se borra sin periodo de recuperación (`recovery_window_in_days = 0`), así que un `apply` posterior puede volver a crearlo con el mismo nombre (con claves nuevas).
 
 El bucket de estado tiene `prevent_destroy = true` a propósito, para no perder el estado por accidente; por eso `terraform destroy` en `infra/bootstrap` falla. Para eliminarlo de verdad: destruye antes dev, vacía el bucket (todas las versiones y marcadores de borrado), quita temporalmente `prevent_destroy` de `infra/bootstrap/main.tf` y ejecuta `terraform destroy` en bootstrap. No lo hagas mientras necesites el estado de dev.
 
@@ -197,4 +223,6 @@ El bucket de estado tiene `prevent_destroy = true` a propósito, para no perder 
 - **Entorno local:** no necesita AWS.
   - `scripts/local-smoke.sh` compila los módulos, levanta Nakama + PostgreSQL, comprueba el RPC `ping` y baja todo siempre. **Borra los volúmenes locales** (`down -v`), así que se pierden los datos del entorno local.
   - Para trabajar de forma persistente: `npm --prefix nakama ci && npm --prefix nakama run build` y después `docker compose -f local/docker-compose.yml up -d --wait` (API en `http://127.0.0.1:7350`, consola en `http://127.0.0.1:7351`). Más detalle en `local/README.md`.
-- **Secretos:** la contraseña de Aurora la gestiona AWS en Secrets Manager; nada secreto va en el repositorio.
+- **Secretos:** la contraseña de Aurora la gestiona AWS en Secrets Manager y las claves de Nakama se generan en Terraform y se guardan en Secrets Manager; nada secreto va en el repositorio. Terraform solo expone el ARN del secreto de claves, nunca sus valores.
+- **Rotación del secreto de la base de datos:** RDS rota automáticamente la contraseña de Aurora cada 7 días. Nakama la lee solo al arrancar; si tras una rotación los logs de Nakama muestran errores de autenticación con la base de datos, reinicia: `scripts/aws-dev.sh down` y después `scripts/aws-dev.sh up`.
+- **Alcance del rol de CI:** `legado-ci-plan` tiene `ReadOnlyAccess`, que permite leer **cualquier objeto de S3 de la cuenta**, incluidos todos los estados de Terraform del bucket (también el de bootstrap si lo migras) y los logs, además de `secretsmanager:GetSecretValue` sobre el secreto de claves de Nakama de dev. El estado de dev contiene las claves de Nakama generadas (los valores de `random_password`). Para una cuenta de desarrollo con un único desarrollador es aceptable; quien controle los workflows del repositorio podría leer esas claves, así que no lo reutilices tal cual para producción.
