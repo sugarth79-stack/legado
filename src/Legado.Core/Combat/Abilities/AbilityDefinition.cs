@@ -12,6 +12,7 @@ namespace Legado.Core.Combat.Abilities
         public int Damage { get; }
         public bool InterruptedByMovement { get; }
 
+        // Constructor explícito: los records posicionales de C# 9 no permiten validar los parámetros.
         public AbilityDefinition(string Id, double Range, double CastTime, double Cooldown, int Damage, bool InterruptedByMovement)
         {
             if (string.IsNullOrWhiteSpace(Id)) throw new ArgumentException("El Id no puede estar vacío.", nameof(Id));

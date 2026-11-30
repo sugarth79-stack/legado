@@ -28,7 +28,7 @@ namespace Legado.Core.Combat.Abilities
             if (Current != null) return AbilityUseResult.AlreadyCasting;
             if (!cd.IsReady(a.Id, now)) return AbilityUseResult.OnCooldown;
             if (!hasTarget) return AbilityUseResult.NoTarget;
-            if (distance > a.Range) return AbilityUseResult.OutOfRange;
+            if (!(distance <= a.Range)) return AbilityUseResult.OutOfRange;
 
             LastCastInterrupted = false;
             if (a.CastTime <= 0)
@@ -47,6 +47,8 @@ namespace Legado.Core.Combat.Abilities
         public void NotifyMoved(double now)
         {
             if (Current == null || !Current.InterruptedByMovement) return;
+            // Si el lanzamiento ya terminó, el siguiente Update lo completa: no se interrumpe.
+            if (now >= _start + Current.CastTime) return;
             Current = null;
             _cooldowns = null;
             LastCastInterrupted = true;
@@ -57,7 +59,8 @@ namespace Legado.Core.Combat.Abilities
         {
             if (Current == null || now < _start + Current.CastTime) return null;
             var done = Current;
-            _cooldowns?.Trigger(done, now);
+            // La recarga arranca en el fin teórico del lanzamiento, independiente del ritmo de Update.
+            _cooldowns?.Trigger(done, _start + done.CastTime);
             Current = null;
             _cooldowns = null;
             return done;

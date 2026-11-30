@@ -118,4 +118,47 @@ public class CastControllerTests
         c.Update(12);
         Assert.Equal(0.0, c.Progress(12));
     }
+
+    [Fact]
+    public void Cooldown_starts_at_theoretical_cast_end_not_at_update_time()
+    {
+        var c = new CastController();
+        var cd = new CooldownTracker();
+        var a = Cast();
+        c.TryUse(a, true, 5, 10, cd);
+        Assert.Same(a, c.Update(12.4));
+        Assert.False(cd.IsReady("bolt", 19.99));
+        Assert.True(cd.IsReady("bolt", 20.0));
+    }
+
+    [Fact]
+    public void Moving_at_or_after_cast_end_does_not_interrupt()
+    {
+        var c = new CastController();
+        var cd = new CooldownTracker();
+        var a = Cast();
+        c.TryUse(a, true, 5, 0, cd);
+        c.NotifyMoved(2.0);
+        Assert.False(c.LastCastInterrupted);
+        Assert.Same(a, c.Update(2.0));
+    }
+
+    [Fact]
+    public void Nan_distance_is_out_of_range()
+    {
+        var c = new CastController();
+        var cd = new CooldownTracker();
+        Assert.Equal(AbilityUseResult.OutOfRange, c.TryUse(Cast(), true, double.NaN, 0, cd));
+        Assert.Null(c.Current);
+    }
+
+    [Fact]
+    public void On_cooldown_cast_ability_does_not_start()
+    {
+        var c = new CastController();
+        var cd = new CooldownTracker();
+        cd.Trigger(Cast(), 0);
+        Assert.Equal(AbilityUseResult.OnCooldown, c.TryUse(Cast(), true, 5, 1, cd));
+        Assert.Null(c.Current);
+    }
 }
