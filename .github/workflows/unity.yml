@@ -53,6 +53,11 @@ jobs:
     if: needs.check-secrets.outputs.has_license == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # unity-test-runner publica un check run con el resumen de los tests;
+    # sin checks: write falla con "Resource not accessible by integration".
+    permissions:
+      contents: read
+      checks: write
     steps:
       - uses: actions/checkout@v5
         with:
