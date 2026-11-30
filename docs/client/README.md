@@ -49,8 +49,9 @@ Compila `Legado.Core` y `Legado.Client.Logic` en Release y copia las DLL (y PDB)
 
 1. En Unity Hub: **Add → Add project from disk** y elige la carpeta `client/`. Ábrelo con el editor `6000.3.26f1`. La primera apertura tarda: importa paquetes (URP, Input System, glTFast) y assets.
 2. Ejecuta el menú **Legado → Configurar proyecto**. Crea el asset de URP, la escena y los ajustes de build, y es idempotente (puedes repetirlo).
-3. Abre `Assets/Scenes/Main.unity`.
-4. Pulsa **Play**. El mundo de prueba (isla, personaje y muñeco de prácticas a 10 m) lo monta en tiempo de ejecución `WorldBootstrap`.
+3. Si Unity o la consola piden reiniciar (cambio de Input System), cierra y vuelve a abrir el editor. En la primera apertura puede aparecer un diálogo del Input System: acepta **Yes** para activar el nuevo backend.
+4. Abre `Assets/Scenes/Main.unity`.
+5. Pulsa **Play**. El mundo de prueba (isla, personaje y muñeco de prácticas a 10 m) lo monta en tiempo de ejecución `WorldBootstrap`.
 
 ## 5. Controles (esquema WoW)
 
@@ -113,6 +114,13 @@ Muñeco de prácticas: 500 de vida, se regenera por completo 5 s después del ú
 | Sensibilidad de la cámara | 0,25 °/píxel |
 | Umbral de arrastre del ratón | 5 px |
 | Paso de zoom por rueda | 1 m |
+| Cabeceo de la cámara (límites) | -30° a 75° |
+| Cabeceo inicial de la cámara | 20° |
+| Distancia de la cámara (límites) | 2 m a 20 m |
+| Distancia inicial de la cámara | 8 m |
+| Distancia del muñeco al personaje | 10 m |
+| Tamaño del suelo | 100 m × 100 m |
+| Duración del mensaje de error | 2 s |
 
 **Preguntas de diseño pendientes para Nacho** (el cliente hace ahora lo indicado; no se ha decidido nada):
 
@@ -121,6 +129,12 @@ Muñeco de prácticas: 500 de vida, se regenera por completo 5 s después del ú
 3. El alcance se mide en horizontal, de centro a centro. ¿Es lo que quieres, o debe contar el tamaño del objetivo?
 4. ¿Saltar interrumpe un lanzamiento en curso?
 5. Lanzar una habilidad con lanzamiento mientras te mueves: hoy el lanzamiento empieza y se interrumpe en el fotograma siguiente. ¿Debe rechazarse directamente al intentarlo?
+6. A/D como movimiento lateral mientras se mantiene el botón derecho: ¿confirmas que es lo que quieres?
+7. Girar no interrumpe el Disparo (solo moverse lo hace): ¿es lo correcto?
+8. Separador decimal en español: hoy los números salen con punto ("1.2"). ¿Debe ser coma?
+9. Título de la ventana del .exe: hoy es "client". ¿Qué título quieres?
+10. ¿La recarga global es común a todas las habilidades?
+11. Al seleccionar con clic, ¿hay un límite de distancia?
 
 ## 9. Riesgos conocidos de la primera ejecución
 
