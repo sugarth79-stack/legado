@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using WorldBootstrap = Legado.Client.World.WorldBootstrap;
 
 namespace Legado.Client.Editor
 {
@@ -26,6 +27,18 @@ namespace Legado.Client.Editor
         public const string MainScenePath = ScenesFolder + "/Main.unity";
         public const string BootstrapObjectName = "WorldBootstrap";
         public const string BootstrapTypeName = "Legado.Client.World.WorldBootstrap";
+
+        // Modelos de Kenney (importados por glTFast) que WorldBootstrap usa; si faltan, usa primitivas.
+        public const string KenneyFolder = "Assets/Art/Kenney/Starter-Kit-3D-Platformer";
+        public const string CharacterModelPath = KenneyFolder + "/character.glb";
+        public const string GroundModelPath = KenneyFolder + "/platform-large.glb";
+        public static readonly string[] DecorationModelPaths =
+        {
+            KenneyFolder + "/grass.glb",
+            KenneyFolder + "/grass-small.glb",
+            KenneyFolder + "/flag.glb",
+            KenneyFolder + "/platform.glb",
+        };
 
         // Valor de PlayerSettings.activeInputHandler: 0 = Input Manager antiguo, 1 = Input System, 2 = ambos.
         private const int InputSystemOnly = 1;
@@ -142,12 +155,60 @@ namespace Legado.Client.Editor
             var bootstrapType = FindBootstrapType();
             if (bootstrapType == null)
                 Debug.LogWarning("[ProjectSetup] No existe el tipo " + BootstrapTypeName + "; la escena queda sin él.");
-            else if (bootstrap.GetComponent(bootstrapType) == null)
-                bootstrap.AddComponent(bootstrapType);
+            else
+            {
+                var component = bootstrap.GetComponent(bootstrapType);
+                if (component == null)
+                    component = bootstrap.AddComponent(bootstrapType);
+                AssignModels(component);
+            }
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, MainScenePath))
                 throw new InvalidOperationException("No se pudo guardar la escena " + MainScenePath);
+        }
+
+        // Asigna los modelos glb a los campos públicos de WorldBootstrap. Idempotente: siempre
+        // deja los mismos valores. Un modelo que no se pueda cargar queda a null (primitivas).
+        private static void AssignModels(Component bootstrap)
+        {
+            var serialized = new SerializedObject(bootstrap);
+            SetReference(serialized, nameof(WorldBootstrap.characterPrefab), CharacterModelPath);
+            SetReference(serialized, nameof(WorldBootstrap.groundPrefab), GroundModelPath);
+
+            var decorations = serialized.FindProperty(nameof(WorldBootstrap.decorationPrefabs));
+            if (decorations == null || !decorations.isArray)
+            {
+                Debug.LogWarning("[ProjectSetup] WorldBootstrap no tiene 'decorationPrefabs'.");
+            }
+            else
+            {
+                decorations.arraySize = DecorationModelPaths.Length;
+                for (var i = 0; i < DecorationModelPaths.Length; i++)
+                    decorations.GetArrayElementAtIndex(i).objectReferenceValue = LoadModel(DecorationModelPaths[i]);
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetReference(SerializedObject serialized, string field, string assetPath)
+        {
+            var property = serialized.FindProperty(field);
+            if (property == null)
+            {
+                Debug.LogWarning("[ProjectSetup] WorldBootstrap no tiene '" + field + "'.");
+                return;
+            }
+            property.objectReferenceValue = LoadModel(assetPath);
+        }
+
+        private static GameObject LoadModel(string assetPath)
+        {
+            // glTFast importa cada .glb con un GameObject como objeto principal del asset.
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (model == null)
+                Debug.LogWarning("[ProjectSetup] No se pudo cargar " + assetPath + "; se usarán primitivas.");
+            return model;
         }
 
         private static Type FindBootstrapType()
