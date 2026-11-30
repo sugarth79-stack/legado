@@ -1,0 +1,19 @@
+{
+  "name": "Legado.Client.Editor",
+  "rootNamespace": "Legado.Client.Editor",
+  "references": [
+    "Legado.Client",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
