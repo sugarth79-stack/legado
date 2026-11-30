@@ -27,6 +27,11 @@ variable "engine_version" {
   description = "Versión de aurora-postgresql. El escalado a cero exige >= 16.3."
   type        = string
   default     = "16.6"
+
+  validation {
+    condition     = can(regex("^16\\.([3-9]|[1-9][0-9])", var.engine_version))
+    error_message = "engine_version debe ser 16.3 o superior (16.x): el escalado a cero (0 ACU) de Aurora Serverless v2 no está disponible en versiones anteriores."
+  }
 }
 
 variable "deletion_protection" {

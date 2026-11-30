@@ -43,7 +43,6 @@ resource "aws_vpc_security_group_ingress_rule" "from_allowed" {
 
 resource "aws_rds_cluster" "this" {
   #checkov:skip=CKV_AWS_162:Autenticación IAM no usada; Nakama usa la contraseña gestionada en Secrets Manager
-  #checkov:skip=CKV_AWS_128:Autenticación IAM desactivada por simplicidad en dev
   #checkov:skip=CKV_AWS_139:Protección contra borrado parametrizable; desactivada por defecto en dev
   #checkov:skip=CKV_AWS_324:Exportación de logs a CloudWatch desactivada en dev por coste
   #checkov:skip=CKV_AWS_325:Exportación de logs a CloudWatch desactivada en dev por coste
@@ -75,13 +74,18 @@ resource "aws_rds_cluster" "this" {
     max_capacity             = 2
     seconds_until_auto_pause = 300
   }
+
+  # AWS aplica las actualizaciones menores automáticas: sin esto, el siguiente
+  # plan intentaría volver a la versión fijada (un downgrade que fallaría).
+  lifecycle {
+    ignore_changes = [engine_version]
+  }
 }
 
 resource "aws_rds_cluster_instance" "this" {
   #checkov:skip=CKV_AWS_118:Monitorización mejorada desactivada en dev por coste
   #checkov:skip=CKV_AWS_353:Performance Insights desactivado en dev por coste
   #checkov:skip=CKV_AWS_354:Performance Insights sin CMK; desactivado en dev por coste
-  #checkov:skip=CKV_AWS_226:Las actualizaciones menores automáticas las gestiona AWS; se fija la versión de motor por variable
   cluster_identifier   = aws_rds_cluster.this.id
   identifier           = "${var.name}-aurora-1"
   instance_class       = "db.serverless"
@@ -92,4 +96,10 @@ resource "aws_rds_cluster_instance" "this" {
 
   auto_minor_version_upgrade = true
   copy_tags_to_snapshot      = true
+
+  # AWS aplica las actualizaciones menores automáticas: sin esto, el siguiente
+  # plan intentaría volver a la versión fijada (un downgrade que fallaría).
+  lifecycle {
+    ignore_changes = [engine_version]
+  }
 }
