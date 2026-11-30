@@ -35,7 +35,7 @@ for name in "${PROJECTS[@]}"; do
   out="$TMP/$name"
   echo "== Compilando $name (Release) =="
   dotnet build "$ROOT/src/$name/$name.csproj" -c Release -o "$out" \
-    "${config_args[@]}" -nologo -v q -clp:ErrorsOnly
+    ${config_args[@]+"${config_args[@]}"} -nologo -v q -clp:ErrorsOnly
   for ext in dll pdb; do
     file="$out/$name.$ext"
     if [ -f "$file" ]; then
