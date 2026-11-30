@@ -57,10 +57,10 @@ Compila `Legado.Core` y `Legado.Client.Logic` en Release y copia las DLL (y PDB)
 | Entrada | Acción |
 | --- | --- |
 | W / S | Avanzar / retroceder |
-| A / D | Girar a izquierda / derecha |
-| Q / E | Desplazamiento lateral |
+| A / D | Girar a izquierda / derecha (con el botón derecho pulsado: desplazamiento lateral) |
+| Q / E | Desplazamiento lateral (siempre) |
 | Espacio | Saltar |
-| Clic derecho + arrastrar | Gira la cámara y el personaje |
+| Clic derecho + arrastrar | Gira la cámara y el personaje; mientras está pulsado, A / D son desplazamiento lateral |
 | Clic izquierdo + arrastrar | Gira solo la cámara |
 | Ambos botones | Avanzar |
 | Rueda del ratón | Zoom de la cámara |
