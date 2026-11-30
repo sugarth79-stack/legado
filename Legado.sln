@@ -11,6 +11,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{13A4DEA2
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Legado.Core.Tests", "tests\Legado.Core.Tests\Legado.Core.Tests.csproj", "{2705E524-14A0-4958-B3D9-9C887BDE48C7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Legado.Client.Logic", "src\Legado.Client.Logic\Legado.Client.Logic.csproj", "{8C64F0E9-1CC5-4490-A6D7-1510CECDA43E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Legado.Client.Logic.Tests", "tests\Legado.Client.Logic.Tests\Legado.Client.Logic.Tests.csproj", "{5C07BF88-E5B3-46B2-9907-A82232B625AC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -28,9 +32,19 @@ Global
 		{2705E524-14A0-4958-B3D9-9C887BDE48C7}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2705E524-14A0-4958-B3D9-9C887BDE48C7}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2705E524-14A0-4958-B3D9-9C887BDE48C7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8C64F0E9-1CC5-4490-A6D7-1510CECDA43E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8C64F0E9-1CC5-4490-A6D7-1510CECDA43E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8C64F0E9-1CC5-4490-A6D7-1510CECDA43E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8C64F0E9-1CC5-4490-A6D7-1510CECDA43E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5C07BF88-E5B3-46B2-9907-A82232B625AC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5C07BF88-E5B3-46B2-9907-A82232B625AC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5C07BF88-E5B3-46B2-9907-A82232B625AC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5C07BF88-E5B3-46B2-9907-A82232B625AC}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{DE24B32B-8F7F-4447-A64B-DC320C9382E7} = {B68385D8-F72D-493D-8589-77AE252C27B8}
 		{2705E524-14A0-4958-B3D9-9C887BDE48C7} = {13A4DEA2-A823-4BFD-A318-35E386566C35}
+		{8C64F0E9-1CC5-4490-A6D7-1510CECDA43E} = {B68385D8-F72D-493D-8589-77AE252C27B8}
+		{5C07BF88-E5B3-46B2-9907-A82232B625AC} = {13A4DEA2-A823-4BFD-A318-35E386566C35}
 	EndGlobalSection
 EndGlobal

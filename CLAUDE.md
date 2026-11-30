@@ -6,7 +6,8 @@ MMO de piratas low-poly en un mundo original inspirado en One Piece. Diseño de 
 - GDD (fuente de verdad): `docs/superpowers/specs/2026-11-26-legado-design.md`
 - Hoja de ruta: `docs/superpowers/plans/2026-11-26-roadmap.md`
 - Runbook de infraestructura: `docs/infra/README.md`
-- Plan activo: `docs/superpowers/plans/2026-11-30-infra-dev.md` (subproyecto 1)
+- Runbook del cliente Unity: `docs/client/README.md`
+- Plan activo: `docs/superpowers/plans/2026-11-30-cliente-unity.md` (subproyecto 2)
 
 ## Reglas del proyecto
 - Nadie inventa diseño. Si falta un dato en el GDD, se pregunta a Nacho por medio del agente `productor`.

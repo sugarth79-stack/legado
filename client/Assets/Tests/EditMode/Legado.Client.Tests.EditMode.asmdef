@@ -1,0 +1,26 @@
+{
+  "name": "Legado.Client.Tests.EditMode",
+  "rootNamespace": "Legado.Client.Tests.EditMode",
+  "references": [
+    "Legado.Client",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "Legado.Core.dll",
+    "Legado.Client.Logic.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

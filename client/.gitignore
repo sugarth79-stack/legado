@@ -1,0 +1,30 @@
+# Unity
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]serSettings/
+/[Mm]emoryCaptures/
+
+# Proyectos generados por el IDE
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.booproj
+.vs/
+.idea/
+
+# Paquetes de plataforma
+*.apk
+*.aab
+crashlytics-build.properties
+
+# DLL de reglas generadas por scripts/sync-unity-libs (no se versionan)
+/Assets/Plugins/Legado/*.dll
+/Assets/Plugins/Legado/*.dll.meta
+/Assets/Plugins/Legado/*.pdb
+/Assets/Plugins/Legado/*.pdb.meta
