@@ -22,3 +22,8 @@ output "log_group_name" {
   description = "Nombre del grupo de logs de CloudWatch."
   value       = aws_cloudwatch_log_group.this.name
 }
+
+output "nakama_keys_secret_arn" {
+  description = "ARN del secreto de Secrets Manager con las claves de Nakama (solo el ARN, nunca los valores)."
+  value       = aws_secretsmanager_secret.keys.arn
+}

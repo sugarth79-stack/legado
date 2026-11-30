@@ -17,3 +17,8 @@ output "db_endpoint" {
   description = "Endpoint de escritura de Aurora."
   value       = module.database.cluster_endpoint
 }
+
+output "nakama_keys_secret_arn" {
+  description = "ARN del secreto con las claves de Nakama (consola, server_key, http_key...). Los valores se leen con aws secretsmanager get-secret-value."
+  value       = module.nakama.nakama_keys_secret_arn
+}

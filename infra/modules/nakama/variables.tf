@@ -16,6 +16,14 @@ variable "subnet_ids" {
 variable "allowed_cidrs" {
   description = "CIDR con permiso de entrada a los puertos 7350 (API) y 7351 (consola)."
   type        = list(string)
+
+  validation {
+    condition = (
+      length(var.allowed_cidrs) > 0 &&
+      alltrue([for c in var.allowed_cidrs : can(cidrnetmask(c)) && c != "0.0.0.0/0"])
+    )
+    error_message = "allowed_cidrs debe tener al menos un CIDR IPv4 válido (p. ej. \"203.0.113.10/32\") y ninguno puede ser \"0.0.0.0/0\": la API y la consola de Nakama no se abren a todo Internet."
+  }
 }
 
 variable "db_endpoint" {

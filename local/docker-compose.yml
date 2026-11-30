@@ -35,8 +35,8 @@ services:
     volumes:
       - ../nakama/build:/nakama/data/modules:ro
     ports:
-      - "7350:7350" # API
-      - "7351:7351" # consola
+      - "127.0.0.1:7350:7350" # API (solo esta maquina)
+      - "127.0.0.1:7351:7351" # consola (solo esta maquina)
     healthcheck:
       test: ["CMD", "/nakama/nakama", "healthcheck"]
       interval: 5s

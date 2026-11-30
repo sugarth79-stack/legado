@@ -65,9 +65,65 @@ resource "aws_ecs_cluster" "this" {
   }
 }
 
+# --- Claves de Nakama ---
+
+# Claves generadas al azar (nunca los valores por defecto de Nakama). Se guardan
+# en Secrets Manager y llegan a la tarea por `secrets`; no son salidas del módulo.
+# Nota: los valores quedan también en el estado de Terraform (bucket cifrado).
+resource "random_password" "console_password" {
+  length  = 24
+  special = false
+}
+
+resource "random_password" "console_signing_key" {
+  length  = 32
+  special = false
+}
+
+resource "random_password" "server_key" {
+  length  = 32
+  special = false
+}
+
+resource "random_password" "http_key" {
+  length  = 32
+  special = false
+}
+
+resource "random_password" "session_encryption_key" {
+  length  = 32
+  special = false
+}
+
+resource "random_password" "session_refresh_encryption_key" {
+  length  = 32
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "keys" {
+  #checkov:skip=CKV2_AWS_57:Sin rotación automática en dev: rotar exige una Lambda y redesplegar Nakama; se rotan con terraform apply -replace si hace falta
+  #checkov:skip=CKV_AWS_149:Cifrado con la clave gestionada por AWS; una CMK de KMS añade coste en dev
+  name                    = "${var.name}-nakama-keys"
+  description             = "Claves de Nakama (consola, servidor, HTTP y sesión) del entorno ${var.name}."
+  recovery_window_in_days = 0
+}
+
+resource "aws_secretsmanager_secret_version" "keys" {
+  secret_id = aws_secretsmanager_secret.keys.id
+  secret_string = jsonencode({
+    console_password               = random_password.console_password.result
+    console_signing_key            = random_password.console_signing_key.result
+    server_key                     = random_password.server_key.result
+    http_key                       = random_password.http_key.result
+    session_encryption_key         = random_password.session_encryption_key.result
+    session_refresh_encryption_key = random_password.session_refresh_encryption_key.result
+  })
+}
+
 # --- Roles IAM ---
 
-# Ejecución: descarga la imagen de ECR, escribe logs y lee solo el secreto de la base de datos.
+# Ejecución: descarga la imagen de ECR, escribe logs y lee solo los secretos de la
+# base de datos y de las claves de Nakama.
 resource "aws_iam_role" "execution" {
   name               = "${var.name}-nakama-execution"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_assume.json
@@ -81,12 +137,12 @@ resource "aws_iam_role_policy_attachment" "execution_managed" {
 data "aws_iam_policy_document" "execution_secret" {
   statement {
     actions   = ["secretsmanager:GetSecretValue"]
-    resources = [var.db_secret_arn]
+    resources = [var.db_secret_arn, aws_secretsmanager_secret.keys.arn]
   }
 }
 
 resource "aws_iam_role_policy" "execution_secret" {
-  name   = "read-db-secret"
+  name   = "read-secrets"
   role   = aws_iam_role.execution.id
   policy = data.aws_iam_policy_document.execution_secret.json
 }
@@ -174,7 +230,7 @@ resource "aws_ecs_task_definition" "this" {
       { containerPort = 7351, protocol = "tcp" },
     ]
 
-    # Nada sensible aquí: la contraseña va solo en `secrets`.
+    # Nada sensible aquí: contraseñas y claves van solo en `secrets`.
     environment = [
       { name = "DB_HOST", value = var.db_endpoint },
       { name = "DB_NAME", value = var.db_name },
@@ -183,6 +239,12 @@ resource "aws_ecs_task_definition" "this" {
     secrets = [
       { name = "DB_USER", valueFrom = "${var.db_secret_arn}:username::" },
       { name = "DB_PASS", valueFrom = "${var.db_secret_arn}:password::" },
+      { name = "NAKAMA_CONSOLE_PASSWORD", valueFrom = "${aws_secretsmanager_secret.keys.arn}:console_password::" },
+      { name = "NAKAMA_CONSOLE_SIGNING_KEY", valueFrom = "${aws_secretsmanager_secret.keys.arn}:console_signing_key::" },
+      { name = "NAKAMA_SERVER_KEY", valueFrom = "${aws_secretsmanager_secret.keys.arn}:server_key::" },
+      { name = "NAKAMA_HTTP_KEY", valueFrom = "${aws_secretsmanager_secret.keys.arn}:http_key::" },
+      { name = "NAKAMA_SESSION_KEY", valueFrom = "${aws_secretsmanager_secret.keys.arn}:session_encryption_key::" },
+      { name = "NAKAMA_REFRESH_KEY", valueFrom = "${aws_secretsmanager_secret.keys.arn}:session_refresh_encryption_key::" },
     ]
 
     logConfiguration = {
@@ -219,4 +281,7 @@ resource "aws_ecs_service" "this" {
   lifecycle {
     ignore_changes = [desired_count]
   }
+
+  # La tarea lee las claves al arrancar: la versión del secreto debe existir antes.
+  depends_on = [aws_secretsmanager_secret_version.keys]
 }

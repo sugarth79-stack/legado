@@ -1,3 +1,10 @@
+data "aws_caller_identity" "current" {}
+
+locals {
+  # Debe coincidir con local.name de infra/envs/dev (prefijo de los recursos de dev).
+  dev_name_prefix = "legado-dev"
+}
+
 # ---------------------------------------------------------------------------
 # Bucket de estado
 # ---------------------------------------------------------------------------
@@ -112,7 +119,8 @@ resource "aws_iam_role_policy_attachment" "ci_plan_readonly" {
   policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
 
-# Lectura del estado y escritura únicamente del archivo de bloqueo (.tflock).
+# Lectura del estado, escritura únicamente del archivo de bloqueo (.tflock) y
+# lectura del secreto de claves de Nakama de dev.
 data "aws_iam_policy_document" "ci_plan_state" {
   statement {
     sid       = "ReadState"
@@ -133,6 +141,16 @@ data "aws_iam_policy_document" "ci_plan_state" {
     effect    = "Allow"
     actions   = ["s3:PutObject", "s3:DeleteObject"]
     resources = ["${aws_s3_bucket.state.arn}/envs/*.tflock"]
+  }
+
+  # ReadOnlyAccess no incluye GetSecretValue, pero `plan` necesita leer la versión
+  # del secreto de claves de Nakama para refrescarla. Solo ese secreto de dev
+  # (Secrets Manager añade un sufijo aleatorio de 6 caracteres al ARN).
+  statement {
+    sid       = "ReadNakamaKeysSecret"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = ["arn:aws:secretsmanager:eu-west-1:${data.aws_caller_identity.current.account_id}:secret:${local.dev_name_prefix}-nakama-keys-*"]
   }
 }
 
