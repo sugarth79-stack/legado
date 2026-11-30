@@ -74,9 +74,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: client/Library
-          key: Library-${{ runner.os }}-${{ hashFiles('client/Assets/**', 'client/Packages/**', 'client/ProjectSettings/**') }}
+          key: Library-test-${{ runner.os }}-${{ hashFiles('client/Assets/**', 'client/Packages/**', 'client/ProjectSettings/**') }}
           restore-keys: |
-            Library-${{ runner.os }}-
+            Library-test-${{ runner.os }}-
 
       - name: Ejecutar tests EditMode
         uses: game-ci/unity-test-runner@v4
@@ -87,7 +87,6 @@ jobs:
         with:
           projectPath: client
           testMode: editmode
-          githubToken: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Subir resultados de tests
         if: always()
@@ -124,9 +123,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: client/Library
-          key: Library-${{ runner.os }}-${{ hashFiles('client/Assets/**', 'client/Packages/**', 'client/ProjectSettings/**') }}
+          key: Library-win-${{ runner.os }}-${{ hashFiles('client/Assets/**', 'client/Packages/**', 'client/ProjectSettings/**') }}
           restore-keys: |
-            Library-${{ runner.os }}-
+            Library-win-${{ runner.os }}-
 
       - name: Compilar para Windows
         uses: game-ci/unity-builder@v4
