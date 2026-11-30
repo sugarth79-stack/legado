@@ -21,3 +21,5 @@ Para parar y borrar los datos: `docker compose -f local/docker-compose.yml down 
 ## Prueba de humo
 
 `scripts/local-smoke.sh` construye, levanta, llama al RPC `ping` (espera `"pong":true`) y baja todo siempre. Sale con codigo distinto de 0 si falla. Funciona desde cualquier directorio.
+
+Ojo: la prueba de humo ejecuta `down -v` sobre el mismo proyecto (`legado-local`) y borra el volumen de la base de datos local.

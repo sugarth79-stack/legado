@@ -16,7 +16,11 @@ trap cleanup EXIT
 npm --prefix "$ROOT/nakama" ci
 npm --prefix "$ROOT/nakama" run build
 
-"${COMPOSE[@]}" up -d --wait
+if ! "${COMPOSE[@]}" up -d --wait; then
+  echo "ERROR: los servicios no llegaron a estar sanos" >&2
+  "${COMPOSE[@]}" logs >&2 || true
+  exit 1
+fi
 
 # Los modulos pueden cargarse despues de que pase el healthcheck: reintenta ~60 s.
 response=""

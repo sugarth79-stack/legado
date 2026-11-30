@@ -19,7 +19,17 @@ urlenc() {
 
 DB_ADDR="$(urlenc "$DB_USER"):$(urlenc "$DB_PASS")@$DB_HOST:5432/$DB_NAME"
 
-/nakama/nakama migrate up --database.address "$DB_ADDR"
+# Aurora puede estar reanudándose de la pausa: hasta 5 intentos con 10 s de espera.
+attempt=1
+until /nakama/nakama migrate up --database.address "$DB_ADDR"; do
+  if [ "$attempt" -ge 5 ]; then
+    echo "ERROR: migrate up ha fallado $attempt veces; se aborta" >&2
+    exit 1
+  fi
+  echo "migrate up ha fallado (intento $attempt de 5); reintento en 10 s" >&2
+  attempt=$((attempt + 1))
+  sleep 10
+done
 
 # Claves desde Secrets Manager (variables NAKAMA_*), nunca los valores por defecto.
 exec /nakama/nakama --name nakama1 \
