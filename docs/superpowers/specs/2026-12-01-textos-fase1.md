@@ -121,3 +121,7 @@ Ninguna. Se han revisado las tareas 10 y 13 del plan: todas las demás claves de
 ## 5. Pregunta para Nacho
 
 - **[P1]** `ItemData` tiene también una clave de descripción (`item.<id>.description`), y las 3 piezas de náufrago la tienen. El plan no pide descripción para las 40 piezas de nivel 1-10, así que no las escribo. ¿Quieres descripciones para esas piezas, o basta con el nombre, la estadística y el nivel requerido que muestra el detalle del objeto?
+
+## Aprobación (01/12/2026)
+
+**Nacho aprueba estos 45 textos tal cual.** Sin descripciones de las piezas por ahora.
